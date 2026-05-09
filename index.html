@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>хорор в жизни человека</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            background: #0a0c12;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Courier New', 'VT323', monospace;
+            overflow: hidden;
+        }
+
+        .game-container {
+            position: relative;
+            box-shadow: 0 0 20px rgba(0,0,0,0.8);
+            border-radius: 12px;
+            border: 2px solid #3a1a1a;
+        }
+
+        canvas {
+            display: block;
+            margin: 0 auto;
+            cursor: none;
+            image-rendering: crisp-edges;
+            image-rendering: pixelated;
+        }
+
+        .vignette {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            box-shadow: inset 0 0 100px rgba(0,0,0,0.8);
+            border-radius: 12px;
+            z-index: 10;
+        }
+        .grain {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            background-image: url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIj48ZmlsdGVyIGlkPSJmIj48ZmVUdXJidWxlbmNlIHR5cGU9ImZyYWN0YWxOb2lzZSIgYmFzZUZyZXF1ZW5jeT0iLjciIG51bU9jdGF2ZXM9IjMiLz48L2ZpbHRlcj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWx0ZXI9InVybCgjZikiIG9wYWNpdHk9IjAuMTUiLz48L3N2Zz4=');
+            background-repeat: repeat;
+            opacity: 0.25;
+            mix-blend-mode: overlay;
+            z-index: 11;
+            border-radius: 12px;
+        }
+        .info-panel {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            background: rgba(0,0,0,0.7);
+            padding: 8px 14px;
+            border-radius: 20px;
+            backdrop-filter: blur(5px);
+            color: #e0c8b0;
+            font-weight: bold;
+            font-size: 20px;
+            font-family: monospace;
+            z-index: 20;
+            pointer-events: none;
+            border-left: 4px solid #b33;
+        }
+        .hp {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+        .inventory {
+            display: flex;
+            gap: 18px;
+            font-size: 18px;
+            background: #1e1a14aa;
+            padding: 4px 10px;
+            border-radius: 30px;
+            margin-top: 4px;
+        }
+        .coins-panel {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: #0a0c12cc;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 22px;
+            font-weight: bold;
+            color: #f7d44a;
+            backdrop-filter: blur(4px);
+            z-index: 20;
+            font-family: monospace;
+            pointer-events: none;
+            border-right: 3px solid gold;
+        }
+        .shop-btn {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            background: #2a1e1ecc;
+            backdrop-filter: blur(8px);
+            padding: 8px 16px;
+            border-radius: 30px;
+            font-size: 18px;
+            font-weight: bold;
+            color: #ffe2a4;
+            font-family: monospace;
+            cursor: pointer;
+            z-index: 30;
+            border: 1px solid #b8860b;
+            transition: 0.2s;
+            pointer-events: auto;
+        }
+        .shop-btn:hover {
+            background: #6a2e2e;
+            transform: scale(1.02);
+            border-color: #ffaa44;
+        }
+        .helper-active {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            background: #1e3a2acc;
+            padding: 6px 12px;
+            border-radius: 20px;
+            color: #aaffdd;
+            font-size: 16px;
+            font-family: monospace;
+            backdrop-filter: blur(4px);
+            pointer-events: none;
+            z-index: 20;
+        }
+        .level-badge {
+            position: absolute;
+            bottom: 18px;
+            right: 18px;
+            background: #000000aa;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 22px;
+            font-weight: bold;
+            color: #bc9a6c;
+            font-family: monospace;
+            z-index: 20;
+            pointer-events: none;
+        }
+        .message {
+            position: absolute;
+            top: 40%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: #000000dd;
+            padding: 12px 24px;
+            border-radius: 20px;
+            font-size: 28px;
+            font-weight: bold;
+            color: #ffaa88;
+            white-space: nowrap;
+            z-index: 25;
+            pointer-events: none;
+            font-family: monospace;
+            backdrop-filter: blur(6px);
+            border: 1px solid #d44;
+            text-align: center;
+            animation: pulse 1s infinite;
+        }
+        @keyframes pulse {
+            0% { text-shadow: 0 0 0 red; }
+            100% { text-shadow: 0 0 8px red; }
+        }
+        .start-menu {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #0b0e14dd;
+            backdrop-filter: blur(12px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            font-family: monospace;
+            text-align: center;
+            color: #f2e0c0;
+        }
+        .start-menu h1 {
+            font-size: 56px;
+            margin-bottom: 20px;
+            letter-spacing: 4px;
+            color: #b33;
+            text-shadow: 0 0 15px red, 0 0 5px darkred;
+        }
+        .start-menu p {
+            font-size: 22px;
+            max-width: 550px;
+            margin-bottom: 30px;
+            color: #ddccaa;
+        }
+        .start-btn {
+            background: #2a1e1e;
+            border: 2px solid #b77;
+            padding: 12px 32px;
+            font-size: 28px;
+            font-weight: bold;
+            color: #ffcd94;
+            cursor: pointer;
+            transition: 0.2s;
+            font-family: monospace;
+        }
+        .start-btn:hover {
+            background: #6a2e2e;
+            transform: scale(1.02);
+            border-color: #f66;
+        }
+        .controls {
+            margin-top: 25px;
+            font-size: 14px;
+            color: #aaa;
+        }
+    </style>
+</head>
+<body>
+<div class="game-container" style="width: 800px; height: 600px;">
+    <canvas id="gameCanvas" width="800" height="600"></canvas>
+    <div class="vignette"></div>
+    <div class="grain"></div>
+    <div class="info-panel">
+        <div class="hp" id="hpDisplay">❤️❤️❤️</div>
+        <div class="inventory" id="invDisplay">
+            <div class="inv-item">🩹 <span id="bandageCount">0</span></div>
+            <div class="inv-item">⚡ <span id="stunCount">0</span></div>
+            <div class="inv-item">🎭 <span id="blindfoldStatus">✖️</span></div>
+        </div>
+    </div>
+    <div class="coins-panel" id="coinsPanel">🪙 0</div>
+    <div class="shop-btn" id="shopBtn">🛒 Купить помощника (100🪙)</div>
+    <div class="helper-active" id="helperStatus"></div>
+    <div class="level-badge" id="levelBadge">Уровень 1</div>
+    <div id="gameMessages" style="position:absolute; top:20%; left:0; width:100%; text-align:center; pointer-events:none; z-index:22;"></div>
+
+    <div id="startMenu" class="start-menu">
+        <h1>ХОРОР В ЖИЗНИ ЧЕЛОВЕКА</h1>
+        <p>Ты не один. Они смотрят из темноты. Не задерживайся в шкафах. <br>Каждый уровень даёт 25 монет. За 100 монет ты сможешь призвать таинственного Помощника — он иногда оглушает монстров.</p>
+        <div class="start-btn" id="startBtn">▶ НАЧАТЬ КОШМАР</div>
+        <div class="controls">
+            WASD / стрелки — движение | E / Пробел — шкаф/предмет<br>
+            Дверь открывается при касании!<br>
+            1 — бинт | 2 — повязка | 3 — оглушитель
+        </div>
+    </div>
+</div>
+
+<script>
+    (function(){
+        // ---------- ЗВУКИ (Web Audio API + страшный фон) ----------
+        let audioCtx = null;
+        let soundEnabled = true;
+        let bgGain = null;
+        let bgOsc = null;
+        let isBackgroundPlaying = false;
+        
+        function initAudio() {
+            if(audioCtx) return;
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            bgOsc = audioCtx.createOscillator();
+            bgGain = audioCtx.createGain();
+            bgOsc.type = 'sine';
+            bgOsc.frequency.value = 35;
+            bgGain.gain.value = 0.12;
+            bgOsc.connect(bgGain);
+            bgGain.connect(audioCtx.destination);
+            bgOsc.start();
+            setInterval(() => {
+                if(!audioCtx || !isBackgroundPlaying) return;
+                const now = audioCtx.currentTime;
+                bgGain.gain.linearRampToValueAtTime(0.08 + Math.random()*0.1, now + 1.5);
+                bgOsc.frequency.linearRampToValueAtTime(30 + Math.random()*15, now + 2);
+            }, 3000);
+        }
+        function startBackgroundDron() {
+            if(!audioCtx) initAudio();
+            if(audioCtx && !isBackgroundPlaying) {
+                isBackgroundPlaying = true;
+                audioCtx.resume();
+            }
+        }
+        function stopBackgroundDron() {
+            if(bgGain) bgGain.gain.value = 0;
+            isBackgroundPlaying = false;
+        }
+        function playTone(freq, duration, type='sine', volume=0.2) {
+            if(!audioCtx || !soundEnabled) return;
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.type = type;
+            osc.frequency.value = freq;
+            gain.gain.setValueAtTime(volume, now);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+            osc.start();
+            osc.stop(now + duration);
+        }
+        function playHit() { playTone(110, 0.28, 'sawtooth', 0.3); }
+        function playHeal() { playTone(660, 0.2, 'sine', 0.2); }
+        function playStun() { playTone(70, 0.7, 'triangle', 0.25); }
+        function playPickup() { playTone(880, 0.08, 'sine', 0.12); }
+        function playDoor() { playTone(250, 0.25, 'square', 0.2); }
+        function playDeath() { playTone(45, 1.4, 'sawtooth', 0.4); }
+        function playBlindfoldToggle(on) { playTone(on?520:410, 0.12, 'sine', 0.15); }
+        function playHelper() { playTone(360, 0.4, 'triangle', 0.18); }
+        function playCoin() { playTone(1200, 0.05, 'sine', 0.08); }
+        
+        // ---------- ГЛОБАЛЬНЫЕ ПЕРЕМЕННЫЕ ----------
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const TILE_SIZE = 40;
+        const MAP_W = 20;
+        const MAP_H = 15;
+        let gameRunning = false;
+        let gameOverFlag = false;
+        let currentLevel = 1;
+        let levelTransition = false;
+        let transitionTimer = 0;
+        
+        let coins = 0;
+        let helper = { active: false, cooldown: 0 };
+        
+        let player = {
+            x: 200, y: 200, radius: 14, speed: 140,   // скорость игрока 140 (на 10% меньше самого быстрого монстра = 154)
+            hp: 3, maxHp: 3,
+            blindfoldOn: false,
+            bandages: 0,
+            stunners: 0,
+            invincibleTimer: 0,
+            directionAngle: 0,
+            hiddenInCloset: false,
+            closetTimer: 0,
+            closetMaxTime: 6.0
+        };
+        
+        let walls = [];
+        let doors = [];
+        let closets = [];
+        let items = [];
+        let monsters = [];
+        
+        let levelParams = {
+            monsterCount: 1,
+            closetCount: 4,
+            safeClosetTime: 6.0,
+            itemsBandage: 2,
+            itemsStun: 1,
+            itemsBlindfold: 1
+        };
+        
+        let globalStunTimer = 0;
+        let levelUpMessageTimer = 0;
+        let deathMessageTimer = 0;
+        
+        const keys = { ArrowUp: false, ArrowDown: false, ArrowLeft: false, ArrowRight: false, w: false, s: false, a: false, d: false };
+        let interactKey = false;
+        let lastInteract = false;
+        
+        // ---------- ГЕНЕРАЦИЯ УРОВНЯ (монстры: fast медленнее, но всё равно быстрее игрока на ~10%) ----------
+        function generateLevel(level){
+            let baseMobs = Math.min(1 + Math.floor(level/5), 6);
+            if(level === 25) baseMobs = 7;
+            let closetsNum = Math.max(1, 5 - Math.floor(level/6));
+            if(level === 25) closetsNum = 0;
+            let safeTime = Math.max(3.2, 6.0 - Math.floor(level/5)*0.6);
+            if(level >= 20) safeTime = 3.0;
+            let band = (level<5)?2: (level<12?1:0);
+            let stun = (level<4)?2: (level<9?1:0);
+            let blindItem = (level%4===0 || level===1)?1:0;
+            if(level===25) { band=0; stun=0; blindItem=0; }
+            
+            levelParams = {
+                monsterCount: baseMobs,
+                closetCount: closetsNum,
+                safeClosetTime: safeTime,
+                itemsBandage: band,
+                itemsStun: stun,
+                itemsBlindfold: blindItem
+            };
+            
+            let newWalls = Array(MAP_H).fill().map(()=>Array(MAP_W).fill(true));
+            for(let i=1;i<MAP_H-1;i++){
+                for(let j=1;j<MAP_W-1;j++){
+                    newWalls[i][j] = false;
+                }
+            }
+            let blockCount = 45 + level*2;
+            for(let b=0;b<blockCount;b++){
+                let bx=2+Math.floor(Math.random()*(MAP_W-4));
+                let by=2+Math.floor(Math.random()*(MAP_H-4));
+                if(!(bx===10&&by===7)) newWalls[by][bx]=true;
+            }
+            let doorX = MAP_W-2, doorY = MAP_H-2;
+            newWalls[doorY][doorX]=false;
+            doors = [{x:doorX*TILE_SIZE+TILE_SIZE/2, y:doorY*TILE_SIZE+TILE_SIZE/2}];
+            
+            let freeCells=[];
+            for(let i=1;i<MAP_H-1;i++) for(let j=1;j<MAP_W-1;j++) if(!newWalls[i][j]) freeCells.push({x:j*TILE_SIZE+TILE_SIZE/2, y:i*TILE_SIZE+TILE_SIZE/2});
+            
+            closets=[];
+            for(let i=0;i<levelParams.closetCount && freeCells.length;i++){
+                let idx=Math.floor(Math.random()*freeCells.length);
+                closets.push(freeCells[idx]);
+                freeCells.splice(idx,1);
+            }
+            
+            items=[];
+            for(let i=0;i<levelParams.itemsBandage;i++) if(freeCells.length){ let p=freeCells.pop(); items.push({x:p.x, y:p.y, type:'bandage'});}
+            for(let i=0;i<levelParams.itemsStun;i++) if(freeCells.length){ let p=freeCells.pop(); items.push({x:p.x, y:p.y, type:'stunner'});}
+            if(levelParams.itemsBlindfold>0 && freeCells.length) items.push({x:freeCells.pop().x, y:freeCells.pop().y, type:'blindfold'});
+            
+            walls = newWalls;
+            let startFound=false;
+            for(let r=1;r<5;r++){
+                for(let c=1;c<5;c++){
+                    if(!walls[r][c]){ player.x=c*TILE_SIZE+TILE_SIZE/2; player.y=r*TILE_SIZE+TILE_SIZE/2; startFound=true; break;}
+                } if(startFound) break;
+            }
+            if(!startFound) { player.x=TILE_SIZE*2; player.y=TILE_SIZE*2; }
+            
+            // МОНСТРЫ: скорость fast = 154 (на 10% больше игрока 140), остальные медленнее для баланса
+            monsters=[];
+            let typesPool = ['fast'];
+            if(level>=2) typesPool.push('blind');
+            if(level>=5) typesPool.push('cyclops');
+            if(level>=8) typesPool.push('manyEyes');
+            if(level>=12 && typesPool.length<4) typesPool.push('fast','blind');
+            for(let i=0;i<levelParams.monsterCount;i++){
+                let type = typesPool[Math.floor(Math.random()*typesPool.length)];
+                let freeSpot=false;
+                let mx=0,my=0;
+                for(let tries=0;tries<50;tries++){
+                    let rx=50+Math.random()*(MAP_W*TILE_SIZE-100);
+                    let ry=50+Math.random()*(MAP_H*TILE_SIZE-100);
+                    let gx=Math.floor(rx/TILE_SIZE), gy=Math.floor(ry/TILE_SIZE);
+                    if(!walls[gy]?.[gx] && Math.hypot(rx-player.x, ry-player.y)>80){
+                        mx=rx; my=ry; freeSpot=true; break;
+                    }
+                }
+                if(!freeSpot) { mx=player.x+100; my=player.y+70; }
+                let spd = (type==='fast') ? 154 : (type==='cyclops') ? 90 : (type==='blind') ? 65 : 40;
+                monsters.push({
+                    type:type, x:mx, y:my, radius:15,
+                    speed:spd, angle:Math.random()*Math.PI*2, state:'patrol', targetX:mx, targetY:my,
+                    stunned:0, viewDistance: (type==='cyclops'?550: (type==='fast'?240:130)),
+                    viewAngle: (type==='cyclops'?0.4: (type==='fast'?Math.PI*0.7: Math.PI*1.2))
+                });
+            }
+            if(monsters.length===0) monsters.push({type:'fast', x:400,y:300, radius:15, speed:154, angle:0, state:'patrol', stunned:0, viewDistance:240, viewAngle:Math.PI*0.7});
+        }
+        
+        function checkCollisionWithMap(x,y,rad){
+            let leftTile=Math.floor((x-rad)/TILE_SIZE);
+            let rightTile=Math.floor((x+rad)/TILE_SIZE);
+            let topTile=Math.floor((y-rad)/TILE_SIZE);
+            let bottomTile=Math.floor((y+rad)/TILE_SIZE);
+            for(let i=topTile;i<=bottomTile;i++){
+                for(let j=leftTile;j<=rightTile;j++){
+                    if(i>=0 && i<MAP_H && j>=0 && j<MAP_W && walls[i][j]){
+                        let cx=j*TILE_SIZE+TILE_SIZE/2;
+                        let cy=i*TILE_SIZE+TILE_SIZE/2;
+                        let dx = x - cx;
+                        let dy = y - cy;
+                        let half = TILE_SIZE/2+rad;
+                        if(Math.abs(dx)<half && Math.abs(dy)<half) return true;
+                    }
+                }
+            }
+            return false;
+        }
+        
+        function movePlayer(delta){
+            if(player.hiddenInCloset) return;
+            let dx=0, dy=0;
+            if(keys.ArrowUp||keys.w) dy-=1;
+            if(keys.ArrowDown||keys.s) dy+=1;
+            if(keys.ArrowLeft||keys.a) dx-=1;
+            if(keys.ArrowRight||keys.d) dx+=1;
+            if(dx!==0 || dy!==0){
+                let len=Math.hypot(dx,dy);
+                dx/=len; dy/=len;
+                let move = player.speed * delta;
+                let newX=player.x+dx*move, newY=player.y+dy*move;
+                if(!checkCollisionWithMap(newX, player.y, player.radius)) player.x=newX;
+                if(!checkCollisionWithMap(player.x, newY, player.radius)) player.y=newY;
+                player.directionAngle = Math.atan2(dy,dx);
+            }
+            player.x = Math.min(Math.max(player.x,player.radius+4), MAP_W*TILE_SIZE-player.radius-4);
+            player.y = Math.min(Math.max(player.y,player.radius+4), MAP_H*TILE_SIZE-player.radius-4);
+        }
+        
+        function updateMonsters(delta){
+            if(globalStunTimer>0) {
+                globalStunTimer-=delta;
+                for(let m of monsters) m.stunned=2;
+            } else { for(let m of monsters) if(m.stunned>0) m.stunned-=delta; else m.stunned=0; }
+            
+            if(helper.active && !gameOverFlag && gameRunning){
+                if(helper.cooldown <= 0){
+                    globalStunTimer = 1.5;
+                    for(let m of monsters) m.stunned = 1.5;
+                    helper.cooldown = 20.0;
+                    playHelper();
+                } else {
+                    helper.cooldown -= delta;
+                }
+            }
+            
+            for(let m of monsters){
+                if(m.stunned>0) continue;
+                let toPlayer = {x: player.x - m.x, y: player.y - m.y};
+                let dist = Math.hypot(toPlayer.x, toPlayer.y);
+                let canSee = false;
+                if(m.type === 'blind'){
+                    let playerMoving = (keys.ArrowUp||keys.w||keys.ArrowDown||keys.s||keys.ArrowLeft||keys.a||keys.ArrowRight||keys.d);
+                    let detectRad = playerMoving ? 175 : 70;
+                    if(dist < detectRad && !player.hiddenInCloset) canSee = true;
+                } else if(m.type === 'cyclops'){
+                    let angleTo = Math.atan2(toPlayer.y, toPlayer.x);
+                    let angleDiff = Math.abs(angleTo - m.angle);
+                    angleDiff = Math.min(Math.abs(angleDiff), Math.PI*2 - Math.abs(angleDiff));
+                    if(angleDiff < m.viewAngle/2 && dist < m.viewDistance && !player.hiddenInCloset) canSee=true;
+                    m.angle += 1.2 * delta;
+                } else {
+                    let angleTo = Math.atan2(toPlayer.y, toPlayer.x);
+                    let angleDiff = Math.abs(angleTo - m.angle);
+                    angleDiff = Math.min(angleDiff, Math.PI*2-angleDiff);
+                    if(angleDiff < m.viewAngle && dist < m.viewDistance && !player.hiddenInCloset) canSee=true;
+                    m.angle += delta * 1.8;
+                }
+                if(canSee && !player.hiddenInCloset){
+                    m.state='chase';
+                    let dx = player.x - m.x;
+                    let dy = player.y - m.y;
+                    let len=Math.hypot(dx,dy);
+                    if(len>0.01){
+                        let step = m.speed * delta;
+                        let newX = m.x + (dx/len)*step;
+                        let newY = m.y + (dy/len)*step;
+                        if(!checkCollisionWithMap(newX,m.y,m.radius)) m.x=newX;
+                        if(!checkCollisionWithMap(m.x,newY,m.radius)) m.y=newY;
+                    }
+                } else {
+                    m.state='patrol';
+                    if(Math.hypot(m.x-m.targetX, m.y-m.targetY)<18 || Math.random()<0.02*delta*30){
+                        let tries=0;
+                        do{
+                            m.targetX = 40 + Math.random()*(MAP_W*TILE_SIZE-80);
+                            m.targetY = 40 + Math.random()*(MAP_H*TILE_SIZE-80);
+                            tries++;
+                        } while(checkCollisionWithMap(m.targetX,m.targetY,m.radius) && tries<12);
+                    }
+                    let dx = m.targetX - m.x;
+                    let dy = m.targetY - m.y;
+                    let len=Math.hypot(dx,dy);
+                    if(len>0.5){
+                        let step = Math.min(m.speed*delta, len);
+                        let newX = m.x + (dx/len)*step;
+                        let newY = m.y + (dy/len)*step;
+                        if(!checkCollisionWithMap(newX,m.y,m.radius)) m.x=newX;
+                        if(!checkCollisionWithMap(m.x,newY,m.radius)) m.y=newY;
+                    }
+                }
+                if(!player.hiddenInCloset && !gameOverFlag && Math.hypot(player.x-m.x, player.y-m.y) < player.radius+m.radius){
+                    if(player.invincibleTimer <= 0){
+                        player.hp = Math.max(0, player.hp-1);
+                        player.invincibleTimer = 0.8;
+                        playHit();
+                        if(player.hp<=0) killPlayer();
+                    }
+                }
+            }
+        }
+        
+        function killPlayer(){
+            gameRunning=false;
+            gameOverFlag=true;
+            deathMessageTimer=2.5;
+            playDeath();
+            stopBackgroundDron();
+        }
+        
+        function updateItemsAndCloset(delta){
+            if(player.hiddenInCloset){
+                player.closetTimer -= delta;
+                if(player.closetTimer <= 0){
+                    killPlayer();
+                    player.hiddenInCloset=false;
+                }
+                return;
+            }
+            for(let i=0;i<items.length;i++){
+                let it=items[i];
+                if(Math.hypot(player.x-it.x, player.y-it.y) < player.radius+14){
+                    if(it.type==='bandage' && player.bandages<3){ player.bandages++; items.splice(i,1); playPickup(); i--;}
+                    else if(it.type==='stunner' && player.stunners<2){ player.stunners++; items.splice(i,1); playPickup(); i--;}
+                    else if(it.type==='blindfold' && !player.blindfoldOn){ 
+                        player.blindfoldOn=true; items.splice(i,1); playBlindfoldToggle(true); i--;
+                    }
+                }
+            }
+        }
+        
+        function useItems(key){
+            if(gameOverFlag || !gameRunning) return;
+            if(key==='1' && player.bandages>0 && player.hp<player.maxHp){
+                player.bandages--;
+                player.hp = Math.min(player.maxHp, player.hp+1);
+                playHeal();
+            }
+            if(key==='2'){
+                player.blindfoldOn = !player.blindfoldOn;
+                playBlindfoldToggle(player.blindfoldOn);
+            }
+            if(key==='3' && player.stunners>0){
+                player.stunners--;
+                globalStunTimer = 5.0;
+                for(let m of monsters) m.stunned=5.0;
+                playStun();
+            }
+        }
+        
+        function addCoins(amount){
+            coins += amount;
+            playCoin();
+            document.getElementById('coinsPanel').innerHTML = `🪙 ${coins}`;
+        }
+        
+        // НОВАЯ ФУНКЦИЯ: касание двери автоматически переводит на следующий уровень
+        function checkDoorTouch() {
+            if(!gameRunning || gameOverFlag || levelTransition) return false;
+            for(let d of doors){
+                if(Math.hypot(player.x-d.x, player.y-d.y) < player.radius+22){
+                    if(currentLevel < 25){
+                        playDoor();
+                        addCoins(25);
+                        levelTransition = true;
+                        transitionTimer = 1.5;
+                        currentLevel++;
+                        generateLevel(currentLevel);
+                        gameRunning = false;
+                        setTimeout(() => {
+                            gameRunning = true;
+                            levelTransition = false;
+                            document.getElementById('levelBadge').innerText = `Уровень ${currentLevel}`;
+                            levelUpMessageTimer = 1.8;
+                        }, transitionTimer * 1000);
+                        return true;
+                    } else {
+                        addCoins(100);
+                        gameRunning = false;
+                        alert("Вы выжили в кошмаре! +100 монет! Теперь можно купить помощника.");
+                        resetGame();
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+        
+        function interactWithWorld(){
+            if(!gameRunning || gameOverFlag) return;
+            // Только шкафы и подбор предметов (но предметы подбираются автоматически в updateItems)
+            for(let c of closets){
+                if(Math.hypot(player.x-c.x, player.y-c.y) < player.radius+18){
+                    if(!player.hiddenInCloset){
+                        player.hiddenInCloset=true;
+                        player.closetTimer = levelParams.safeClosetTime;
+                    } else {
+                        player.hiddenInCloset=false;
+                    }
+                    break;
+                }
+            }
+        }
+        
+        function updateDamageFromManyEyes(delta){
+            if(player.blindfoldOn) return;
+            for(let m of monsters){
+                if(m.type==='manyEyes'){
+                    let dx = m.x - player.x;
+                    let dy = m.y - player.y;
+                    let dist = Math.hypot(dx,dy);
+                    if(dist < 210){
+                        let angleToMonster = Math.atan2(dy,dx);
+                        let angleDiff = Math.abs(angleToMonster - player.directionAngle);
+                        angleDiff = Math.min(angleDiff, Math.PI*2-angleDiff);
+                        if(angleDiff < Math.PI*0.85 && !player.hiddenInCloset){
+                            if(player.invincibleTimer<=0 && gameRunning){
+                                player.hp = Math.max(0, player.hp-1);
+                                player.invincibleTimer = 0.5;
+                                playHit();
+                                if(player.hp<=0) killPlayer();
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        
+        function resetGame(){
+            gameOverFlag=false;
+            gameRunning=true;
+            currentLevel=1;
+            coins = 0;
+            helper.active = false;
+            helper.cooldown = 0;
+            player.hp=3; player.bandages=0; player.stunners=0; player.blindfoldOn=false; player.hiddenInCloset=false;
+            globalStunTimer=0;
+            generateLevel(1);
+            document.getElementById('levelBadge').innerText = "Уровень 1";
+            document.getElementById('coinsPanel').innerHTML = "🪙 0";
+            document.getElementById('helperStatus').innerHTML = "";
+            levelUpMessageTimer=0;
+            deathMessageTimer=0;
+            startBackgroundDron();
+        }
+        
+        function buyHelper(){
+            if(!gameRunning && !gameOverFlag) return;
+            if(!helper.active && coins >= 100){
+                helper.active = true;
+                coins -= 100;
+                document.getElementById('coinsPanel').innerHTML = `🪙 ${coins}`;
+                document.getElementById('helperStatus').innerHTML = "👤 Помощник активен (оглушает врагов)";
+                playTone(500, 0.3, 'sine', 0.25);
+            } else if(helper.active){
+                document.getElementById('gameMessages').innerHTML = "<div class='message'>Помощник уже с тобой!</div>";
+                setTimeout(()=>{ if(!levelUpMessageTimer) document.getElementById('gameMessages').innerHTML=""; }, 1500);
+            } else {
+                document.getElementById('gameMessages').innerHTML = "<div class='message'>Не хватает монет! (100🪙)</div>";
+                setTimeout(()=>{ if(!levelUpMessageTimer) document.getElementById('gameMessages').innerHTML=""; }, 1500);
+            }
+        }
+        
+        function draw(){
+            ctx.fillStyle="#140e12";
+            ctx.fillRect(0,0,800,600);
+            if(player.hp === 1){
+                ctx.fillStyle = "#33000066";
+                ctx.fillRect(0,0,800,600);
+            }
+            for(let i=0;i<MAP_H;i++) for(let j=0;j<MAP_W;j++) if(walls[i][j]){
+                ctx.fillStyle="#2c2420";
+                ctx.fillRect(j*TILE_SIZE,i*TILE_SIZE,TILE_SIZE-0.5,TILE_SIZE-0.5);
+                ctx.fillStyle="#1f1915";
+                ctx.fillRect(j*TILE_SIZE+2,i*TILE_SIZE+2,TILE_SIZE-4,TILE_SIZE-4);
+            }
+            for(let c of closets){
+                ctx.fillStyle="#614e3a";
+                ctx.fillRect(c.x-18, c.y-20, 36, 40);
+                ctx.fillStyle="#a77b3e";
+                ctx.fillRect(c.x-12, c.y-12, 24, 24);
+                ctx.fillStyle="#876b42";
+                ctx.fillRect(c.x-5, c.y-18, 10, 36);
+            }
+            if(doors[0]){ ctx.fillStyle="#845e42"; ctx.fillRect(doors[0].x-20, doors[0].y-25, 40, 50); ctx.fillStyle="#eebb77"; ctx.fillRect(doors[0].x-8, doors[0].y-12, 16, 24);}
+            for(let it of items){
+                if(it.type==='bandage'){ ctx.fillStyle="#d44"; ctx.beginPath(); ctx.arc(it.x,it.y,12,0,Math.PI*2); ctx.fill(); ctx.fillStyle="white"; ctx.font="18px monospace"; ctx.fillText("+",it.x-5,it.y+6);}
+                if(it.type==='stunner'){ ctx.fillStyle="#f5c542"; ctx.fillRect(it.x-10,it.y-8,20,16); ctx.fillStyle="white"; ctx.fillText("⚡",it.x-6,it.y+6);}
+                if(it.type==='blindfold'){ ctx.fillStyle="#444"; ctx.fillRect(it.x-12,it.y-6,24,12); ctx.fillStyle="#aaa"; ctx.fillRect(it.x-8,it.y-3,16,6);}
+            }
+            for(let m of monsters){
+                if(m.stunned>0){ ctx.fillStyle="#88aacc";}
+                else if(m.type==='fast'){ ctx.fillStyle="#c44"; ctx.fillRect(m.x-12,m.y-12,24,24); ctx.fillStyle="#ffaaaa"; for(let i=0;i<6;i++) ctx.fillRect(m.x-16+i*6,m.y+8,4,8);}
+                else if(m.type==='blind'){ ctx.fillStyle="#b9afaa"; ctx.beginPath(); ctx.ellipse(m.x,m.y,14,18,0,0,Math.PI*2); ctx.fill(); ctx.fillStyle="#441111"; ctx.fillRect(m.x-6,m.y-6,12,4);}
+                else if(m.type==='cyclops'){ ctx.fillStyle="#538c8c"; ctx.beginPath(); ctx.arc(m.x,m.y,14,0,Math.PI*2); ctx.fill(); ctx.fillStyle="white"; ctx.beginPath(); ctx.arc(m.x+3,m.y-2,5,0,Math.PI*2); ctx.fill(); ctx.fillStyle="black"; ctx.beginPath(); ctx.arc(m.x+2,m.y-3,2,0,Math.PI*2); ctx.fill();}
+                else if(m.type==='manyEyes'){ ctx.fillStyle="#6a425e"; for(let i=0;i<12;i++){ ctx.fillStyle="#dfb"; ctx.beginPath(); ctx.arc(m.x-8+Math.sin(Date.now()*0.005+i)*4, m.y-6+Math.cos(i)*4,3,0,Math.PI*2); ctx.fill();}}
+            }
+            if(!player.hiddenInCloset){
+                ctx.fillStyle="#0a0a0a";
+                ctx.beginPath(); ctx.arc(player.x,player.y,player.radius,0,Math.PI*2); ctx.fill();
+                ctx.fillStyle="#e0e0e0"; ctx.beginPath(); ctx.arc(player.x-4,player.y-4,4,0,Math.PI*2); ctx.fill(); ctx.beginPath(); ctx.arc(player.x+4,player.y-4,4,0,Math.PI*2); ctx.fill();
+                if(player.blindfoldOn){ ctx.fillStyle="#222a"; ctx.fillRect(player.x-12,player.y-12,24,8); ctx.fillStyle="#aaa9"; ctx.fillRect(player.x-8,player.y-10,16,4);}
+            } else {
+                ctx.globalAlpha=0.5; ctx.fillStyle="#322a22"; ctx.fillRect(player.x-16,player.y-16,32,32); ctx.globalAlpha=1;
+                ctx.fillStyle="#fff5d0"; ctx.font="bold 20px monospace"; ctx.fillText("🪑",player.x-12,player.y+8);
+                ctx.fillStyle="#daaa66"; ctx.font="14px monospace"; ctx.fillText("В УКРЫТИИ",player.x-45,player.y-30);
+                let sec = Math.ceil(player.closetTimer);
+                ctx.fillStyle="#b66"; ctx.fillText(`${sec}с`,player.x-10,player.y-40);
+            }
+            let hpStr = "❤️".repeat(player.hp)+"🖤".repeat(player.maxHp-player.hp);
+            document.getElementById('hpDisplay').innerHTML = hpStr;
+            document.getElementById('bandageCount').innerText = player.bandages;
+            document.getElementById('stunCount').innerText = player.stunners;
+            let blindIcon = player.blindfoldOn ? "🎭 (надета)" : "🎭";
+            document.getElementById('blindfoldStatus').innerHTML = blindIcon;
+            if(levelUpMessageTimer>0){ document.getElementById('gameMessages').innerHTML = `<div class="message">УРОВЕНЬ ${currentLevel} +25🪙</div>`; } else { if(!document.getElementById('gameMessages').innerHTML.includes("Помощник")) document.getElementById('gameMessages').innerHTML="";}
+            if(deathMessageTimer>0 && gameOverFlag){ ctx.globalAlpha=0.85; ctx.fillStyle="#000"; ctx.fillRect(0,0,800,600); ctx.globalAlpha=1; ctx.fillStyle="#f44"; ctx.font="36px monospace"; ctx.fillText("ТЫ ПОГИБ...",290,270); ctx.font="20px monospace"; ctx.fillStyle="#ccc"; ctx.fillText("Нажми R для перезапуска",300,350);}
+        }
+        
+        let lastTimestamp = 0;
+        let animationId = null;
+        
+        function gameLoop(now){
+            if(!lastTimestamp) lastTimestamp=now;
+            let delta = Math.min(0.033, (now-lastTimestamp)/1000);
+            if(delta<=0) { lastTimestamp=now; requestAnimationFrame(gameLoop); return; }
+            lastTimestamp=now;
+            if(gameRunning && !levelTransition && !gameOverFlag){
+                if(player.invincibleTimer>0) player.invincibleTimer-=delta;
+                movePlayer(delta);
+                updateMonsters(delta);
+                updateItemsAndCloset(delta);
+                updateDamageFromManyEyes(delta);
+                checkDoorTouch();   // автоматический переход при касании двери
+                if(interactKey && !lastInteract) interactWithWorld();
+                lastInteract = interactKey;
+            }
+            if(deathMessageTimer>0) deathMessageTimer-=delta;
+            if(levelUpMessageTimer>0) levelUpMessageTimer-=delta;
+            draw();
+            animationId = requestAnimationFrame(gameLoop);
+        }
+        
+        function handleKeyDown(e){
+            let k=e.key;
+            if(k==='ArrowUp'||k==='ArrowDown'||k==='ArrowLeft'||k==='ArrowRight'||k==='w'||k==='s'||k==='a'||k==='d'){ keys[k]=true; e.preventDefault();}
+            if(k==='e' || k===' '){ interactKey=true; e.preventDefault();}
+            if(k==='1') useItems('1');
+            if(k==='2') useItems('2');
+            if(k==='3') useItems('3');
+            if(k==='r' && gameOverFlag){ resetGame(); deathMessageTimer=0; gameOverFlag=false; gameRunning=true; generateLevel(1);}
+        }
+        function handleKeyUp(e){
+            let k=e.key;
+            if(keys.hasOwnProperty(k)) keys[k]=false;
+            if(k==='e' || k===' ') interactKey=false;
+        }
+        window.addEventListener('keydown', handleKeyDown);
+        window.addEventListener('keyup', handleKeyUp);
+        
+        document.getElementById('startBtn').addEventListener('click',()=>{
+            initAudio();
+            startBackgroundDron();
+            soundEnabled=true;
+            document.getElementById('startMenu').style.display='none';
+            resetGame();
+            gameRunning=true;
+            gameOverFlag=false;
+            generateLevel(1);
+            if(animationId) cancelAnimationFrame(animationId);
+            animationId = requestAnimationFrame(gameLoop);
+        });
+        document.getElementById('shopBtn').addEventListener('click', buyHelper);
+        
+        generateLevel(1);
+        draw();
+    })();
+</script>
+</body>
+</html>
